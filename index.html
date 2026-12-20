@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swadhin_2 — Photo to ASCII Art</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #090c10;
+      color: #e6edf3;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 16px;
+      text-align: center;
+    }
+    h1 {
+      font-size: 1.4rem;
+      color: #38bdf8;
+      margin-bottom: 6px;
+    }
+    p { font-size: 0.9rem; color: #8b949e; margin-bottom: 16px; }
+    .controls {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 14px;
+      max-width: 520px;
+      margin: 0 auto 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    input[type="file"], button, select {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #30363d;
+      background: #0d1117;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    button {
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      color: #05070a;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+    label {
+      font-size: 0.85rem;
+      color: #c9d1d9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    input[type="range"] { flex: 1; }
+    canvas {
+      max-width: 100%;
+      border-radius: 10px;
+      border: 1px solid #30363d;
+      background: #000;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Swadhin_2 ASCII Studio</h1>
+  <p>Photo select karein aur live color ASCII art banayein</p>
+
+  <div class="controls">
+    <input type="file" id="upload" accept="image/*" />
+    <label>
+      Detail: <span id="resVal">90</span>
+      <input type="range" id="resolution" min="40" max="160" value="90" />
+    </label>
+    <label>
+      Color Mode:
+      <select id="colorMode">
+        <option value="color">Original Color</option>
+        <option value="matrix">Matrix Green</option>
+        <option value="white">Classic White</option>
+      </select>
+    </label>
+    <button id="downloadBtn">Download PNG</button>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const upload = document.getElementById("upload");
+    const resolution = document.getElementById("resolution");
+    const resVal = document.getElementById("resVal");
+    const colorMode = document.getElementById("colorMode");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const chars = "@#S%?*+;:,. ";
+    let currentImg = null;
+
+    function renderASCII() {
+      if (!currentImg) return;
+      const cols = parseInt(resolution.value, 10);
+      resVal.textContent = cols;
+
+      const aspect = currentImg.height / currentImg.width;
+      const rows = Math.floor(cols * aspect * 0.55);
+
+      const temp = document.createElement("canvas");
+      temp.width = cols;
+      temp.height = rows;
+      const tctx = temp.getContext("2d");
+      tctx.drawImage(currentImg, 0, 0, cols, rows);
+      const data = tctx.getImageData(0, 0, cols, rows).data;
+
+      const fontSize = 10;
+      canvas.width = cols * (fontSize * 0.65);
+      canvas.height = rows * fontSize;
+
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.font = `bold ${fontSize}px monospace`;
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const i = (y * cols + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          const charIndex = Math.floor((1 - brightness) * (chars.length - 1));
+          const ch = chars[charIndex];
+
+          if (colorMode.value === "color") {
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+          } else if (colorMode.value === "matrix") {
+            ctx.fillStyle = "#22c55e";
+          } else {
+            ctx.fillStyle = "#f8fafc";
+          }
+          ctx.fillText(ch, x * (fontSize * 0.65), (y + 1) * fontSize);
+        }
+      }
+    }
+
+    upload.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        currentImg = img;
+        renderASCII();
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    resolution.addEventListener("input", renderASCII);
+    colorMode.addEventListener("change", renderASCII);
+
+    downloadBtn.addEventListener("click", () => {
+      if (!currentImg) return;
+      const link = document.createElement("a");
+      link.download = "Swadhin_2_ASCII.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+  </script>
+</body>
+</html>
